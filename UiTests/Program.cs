@@ -63,6 +63,8 @@ unsafe class Program
             Click(180, 103); Frame(); Frame(); Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "support.bmp"));
             Click(82, 103); Frame();
             for (var i = 0; i < 120; i++) { Invoke("Update", Stub<IFramework>()); Frame(); }
+            Check(Dummy.CatalogReads == 0, "zero dependencies never query installed plugins across settings/language/support frames");
+            Check(Dummy.InstallerOpens == 0, "zero dependencies never open the installer");
             Check(store.Writes == 0, "viewing and idle update cause no writes");
             store.Edit(c => c.Language = "de"); Check(store.Writes == 0, "language save deferred");
             Dummy.Events["Logout"]!.DynamicInvoke(0, 0); Check(store.Writes == 1, "logout flush");

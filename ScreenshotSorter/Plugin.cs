@@ -9,6 +9,9 @@ namespace ScreenshotSorter;
 
 public sealed class Plugin : IDalamudPlugin
 {
+    // Screenshot routing has no external plugin dependencies.
+    private static readonly PluginDependency[] Dependencies = [];
+    private readonly StandardPluginInfo info = new(Dependencies);
     private readonly IDalamudPluginInterface pi;
     private readonly ICommandManager commands;
     private readonly IFramework framework;
@@ -77,12 +80,14 @@ public sealed class Plugin : IDalamudPlugin
             if (ImGui.BeginTabBar("Tabs"))
             {
                 StandardPluginTabs.DrawStandardTrailingTabs(T("Settings"), "Settings", DrawSettings, T("Language"), DrawLanguage,
-                    T("Support"), () => StandardPluginTabs.DrawSupportContent(T("SupportHeading"), T("SupportBody"), T("Recipient"), T("SupportButton")));
+                    T("Support"), () => StandardPluginTabs.DrawSupportContent(T("SupportHeading"), T("SupportBody"), T("Recipient"), T("SupportButton")),
+                    StandardPluginInfo.Title(settings.Value.Language ?? "en"), Dependencies.Length > 0 ? DrawInfo : null);
                 ImGui.EndTabBar();
             }
         }
         ImGui.End();
     }
+    private void DrawInfo() => info.Draw(pi, settings.Value.Language ?? "en");
     private void DrawSettings()
     {
         ImGui.TextWrapped(T("Explanation")); ImGui.Spacing();

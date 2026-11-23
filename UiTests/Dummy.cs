@@ -13,7 +13,7 @@ public unsafe class Dummy : DispatchProxy
     public static CancellationTokenSource Shutdown = new(), Unloading = new();
     public static object? Config;
     public static string CacheDirectory = "";
-    public static int SaveCount, CatalogReads, CommandReads;
+    public static int SaveCount, CatalogReads, CommandReads, InstallerOpens;
     public static string Executed = "";
     public static int Executions;
     public static Dictionary<string, IReadOnlyCommandInfo> Commands = new() { ["/example"] = new CommandInfo((command, args) => { Executions++; Executed = command + (args.Length > 0 ? " " + args : ""); }) { HelpMessage = "/example stop - Stop the task\n/example start <name> - Start a task" } };
@@ -32,6 +32,7 @@ public unsafe class Dummy : DispatchProxy
         switch (method.Name)
         {
             case "get_GameShuttingDownToken": return Shutdown.Token;
+            case "OpenPluginInstallerTo": InstallerOpens++; return true;
             case "get_DalamudUnloadingToken": return Unloading.Token;
             case "GetPluginConfig": return Config;
             case "get_ConfigFile": return new FileInfo(Path.Combine(CacheDirectory, "ScreenshotSorter.json"));

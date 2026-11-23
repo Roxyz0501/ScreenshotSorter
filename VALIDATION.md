@@ -1,4 +1,14 @@
-# Validation — 1.0.0.0
+# Validation
+
+## 1.0.0.1 — 2026-11-23 JST
+
+- Integrated the canonical StandardPluginInfo.cs and updated StandardPluginTabs.cs unchanged. One info instance belongs to the plugin window; the plugin declares an empty external-plugin dependency array and supplies a null info drawing callback. This is zero defined dependencies, not a claim that no plugins are installed. No invented dependency is declared for Dalamud or the FFXIVClientStructs library.
+- Screenshot Sorter operates independently. The Information tab is completely hidden; the visible order remains Settings, Language settings, Support. Existing screenshot rules, folders, settings and persistence are preserved.
+- 341 managed/filesystem checks pass; 2,447 native layout/localization/glyph/UI/lifecycle checks pass. Actual ImGui render reviewed: no Information tab. During settings/language/support navigation and 120 idle update/draw frames, installed-plugin catalog reads and installer opens both remain zero. Configuration commits remain zero until the explicit lifecycle flush. No added network or disk operations.
+- Shared-source SHA-256: StandardPluginInfo.cs `4EFA3FE6F45B282105C24D83B9B18F8B10FD44EEE1B4BB9705941B46D55B68D7`; StandardPluginTabs.cs `D162E625B665B66AD89C5F72D22BBCAE3A99A8D6B50C0C8FFA67306A4CD60935`. Both match the project canonical files byte for byte. Shared originals and other plugin code were not edited.
+- The UI test project emitted MSB3246 for its existing broad host-assembly references; test execution succeeded. Release build/package result is recorded in PUBLICATION_STATE.md. Live-game screenshot integration remains unverified, as documented below.
+
+## 1.0.0.0
 
 Date: 2026-11-04 JST. Original standalone plugin, authored by Roxyz0501. The task started as new independent development under this project's standalone policy. No upstream plugin repository was cloned or copied. Shared tabs are copied unchanged from the project template; selected first-party configuration/localization/font and offline rendering helpers are reused under the same author's MIT license.
 
