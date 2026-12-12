@@ -1,5 +1,14 @@
 # Publication state — Screenshot Sorter
 
+## 1.0.0.2 — 2026-12-12 JST
+
+- Published [Release](https://github.com/Roxyz0501/ScreenshotSorter/releases/tag/v1.0.0.2) and [ZIP](https://github.com/Roxyz0501/ScreenshotSorter/releases/download/v1.0.0.2/ScreenshotSorter-1.0.0.2.zip) from commit 1f92a5191a24b4cd0c54cf89ba6b8b193962da9e. The release is public and marked stable. The v1.0.0.2 tag resolves to this commit.
+- The repository, PNG icon and anonymous ZIP download returned HTTP 200. The 73,019-byte ZIP matches both the local file and the GitHub asset digest. SHA-256 81FDE961B0CBA1284B204A19EF3CE6F7A0B6473B721F07D6B933B182B67920C6. Verified all five files including the DLL and API 15 manifest with version 1.0.0.2, RepoUrl and IconUrl.
+- [Shared index](https://github.com/Roxyz0501/DalamudPluginRepo/commit/d55f0e150097f01d745c938300e180a7ab717392) updated only ScreenshotSorter, preserving all 18 other entries from blob 02f209e7b8f10128ca304ebf64ccf4f44df1bfb0. The connector and anonymous pinned URL confirmed the update. The ordinary raw main URL initially returned cached 1.0.0.1. A subsequent anonymous check at 11:54 JST returned HTTP 200, version 1.0.0.2 and matching installation, update, testing, repository and icon URLs.
+- The median idle update took 16.0 ns instead of 27.4 ns with zero observed process I/O in both runs. The warmed copy path allocated 3,664 instead of 267,680 bytes per 262,161-byte synthetic file. Eight copies used 24 reads instead of 32 and retained 24 writes. See [measurements](https://github.com/Roxyz0501/ScreenshotSorter/blob/1f92a5191a24b4cd0c54cf89ba6b8b193962da9e/VALIDATION.md) for conditions and limitations.
+- All 394 managed and filesystem checks and 2,447 UI, layout, language and lifecycle checks passed. Clean plugin Release build had zero warnings or errors. The separate UI fixture retains the existing MSB3246 reference warning. Real FFXIV capture timing and physical cross-volume movement remain unverified.
+- SHA-256 values matched the initial snapshot for all four shared template files, both local standard source copies and the complete Plugin.cs including its shared calls. No changes to the configuration store or move queue. Installed files, settings and existing screenshots were untouched.
+
 ## 1.0.0.1 — 2026-11-23 JST
 
 - Release: https://github.com/Roxyz0501/ScreenshotSorter/releases/tag/v1.0.0.1
