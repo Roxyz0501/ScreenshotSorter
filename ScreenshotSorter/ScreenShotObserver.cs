@@ -38,38 +38,50 @@ internal sealed unsafe class ScreenShotObserver : IDisposable
     {
         lock (gate)
         {
-            Capture? capture = null;
+            bool observe = false, move = false;
+            string destination = "", previousPath = "";
+            DateTime started = default;
             try
             {
                 PollLocked();
                 var c = config();
                 if (!disposed && failures < 3 && c.Enabled && callback != 0 && tracker.Pending is null)
                 {
-                    var shot = (ScreenShot*)self;
-                    var directory = shot->ThreadPtr == null ? "" : shot->ThreadPtr->ScreenShotStorageDirectory.ToString();
-                    capture = new(CaptureTracker.ShouldMove(c.Enabled, client.IsGPosing, gui.GameUiHidden),
-                        c.Destination, directory, ReadPath(shot), DateTime.UtcNow);
+                    move = CaptureTracker.ShouldMove(c.Enabled, client.IsGPosing, gui.GameUiHidden);
+                    destination = c.Destination;
+                    if (move) previousPath = ReadPath((ScreenShot*)self);
+                    started = DateTime.UtcNow;
+                    observe = true;
                 }
             }
             catch (Exception ex) { Fail(ex); }
             // Exactly one original call. Exceptions in observation must never repeat game capture.
             var accepted = hook.Original(self, callback, callbackParam);
-            if (accepted && capture is not null)
+            try
             {
-                try
+                if (tracker.DiscardIfSuperseded(accepted)) status("CaptureUnknown");
+                else if (accepted && observe)
                 {
-                    // Scheduling initializes the destination on the first screenshot as well.
+                    // Scheduling initializes the directory. Never infer it from a prior capture.
                     var shot = (ScreenShot*)self;
-                    if (shot->ThreadPtr != null)
-                        capture = capture with { Directory = shot->ThreadPtr->ScreenShotStorageDirectory.ToString() };
-                    tracker.Accept(capture); pendingSelf = self;
+                    var directory = move && shot->ThreadPtr != null ? shot->ThreadPtr->ScreenShotStorageDirectory.ToString() : "";
+                    pendingSelf = self;
+                    tracker.Accept(new(move, destination, directory, previousPath, started));
                 }
-                catch (Exception ex) { Fail(ex); }
             }
+            catch (Exception ex) { Fail(ex); }
             return accepted;
         }
     }
-    public void Poll() { lock (gate) { if (disposed) return; try { PollLocked(); } catch (Exception ex) { tracker.Clear(); Fail(ex); } } }
+    public void Poll()
+    {
+        if (tracker.Pending is null) return;
+        lock (gate)
+        {
+            if (disposed) return;
+            try { PollLocked(); } catch (Exception ex) { tracker.Clear(); Fail(ex); }
+        }
+    }
     private void PollLocked()
     {
         if (tracker.Pending is not { } pending) return;
@@ -77,7 +89,8 @@ internal sealed unsafe class ScreenShotObserver : IDisposable
         if ((nint)ScreenShot.Instance() != pendingSelf) { tracker.Clear(); status("CaptureUnknown"); return; }
         var shot = (ScreenShot*)pendingSelf;
         if (shot->ScreenShotRequested || shot->ScreenShotCallbackFunc != null) return;
-        var request = tracker.Complete(false, false, shot->ScreenShotResult == ScreenShot.ScreenShotResultCode.Success, ReadPath(shot), DateTime.UtcNow);
+        var success = shot->ScreenShotResult == ScreenShot.ScreenShotResultCode.Success;
+        var request = tracker.Complete(false, false, success, pending.Move && success ? ReadPath(shot) : "", DateTime.UtcNow);
         if (request is not null) { enqueue(request); failures = 0; }
         else status(pending.Move ? "CaptureUnknown" : "Kept");
     }

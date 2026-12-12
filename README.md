@@ -17,7 +17,7 @@ FFXIV標準のスクリーンショットを撮影時の状態で振り分ける
 
 初期状態では自動振り分けは無効です。存在しない移動先フォルダーは最初の移動時に作成します。同名のファイルは上書きせず、別名にして保存します。移動先に元の保存先と同じフォルダー、ネットワークパス、リンクされたフォルダーは指定できません。過去のスクリーンショットは変更しません。
 
-撮影時の状態で判断するため、撮影直後にUIを戻しても振り分け条件は変わりません。移動失敗時は元ファイルを残して停止します。設定画面で再開すると、次の撮影から処理します。コピー完了後に元ファイルを削除できなかった場合は、両方を残して表示します。
+撮影時の状態で判断するため、撮影直後にUIを戻しても振り分け条件は変わりません。連続撮影で保存結果と撮影時の状態を対応付けられない場合は、対象の画像を元の場所に残します。移動失敗時は元ファイルを残して停止します。設定画面で再開すると、次の撮影から処理します。コピー完了後に元ファイルを削除できなかった場合は、両方を残して表示します。
 
 画像に映った文字・ログ・ツールは解析しません。グループポーズ中にログが映っている場合や、UIを非表示にしてもツールの表示が残る場合、そのスクリーンショットは元の場所に残ります。ReShade、Steam、Windows等の別の撮影機能は対象外です。
 
@@ -27,7 +27,7 @@ FFXIV標準のスクリーンショットを撮影時の状態で振り分ける
 
 ## English
 
-Screenshot Sorter moves newly captured FFXIV screenshots to a chosen folder when **neither Group Pose nor hidden game UI** is active. It keeps screenshots from Group Pose or hidden UI in the game's original folder. Open `/screenshotsorter`, enter a local absolute destination, and enable sorting. Existing files are never sorted and name collisions never overwrite files. Image contents are not analyzed; this is not a guarantee that screenshots contain no tool overlays or logs.
+Screenshot Sorter moves newly captured FFXIV screenshots to a chosen folder when **neither Group Pose nor hidden game UI** is active. It keeps screenshots from Group Pose or hidden UI in the game's original folder. Open `/screenshotsorter`, enter a local absolute destination, and enable sorting. When overlapping captures make it unclear which screenshot belongs to a UI state, the files stay in their original folder. Existing files are never sorted and name collisions never overwrite files. Screenshot Sorter does not inspect the image for overlays or logs.
 
 ## License and support
 

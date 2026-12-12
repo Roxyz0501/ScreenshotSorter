@@ -1,5 +1,33 @@
 # Validation
 
+## 1.0.0.2 — 2026-12-12 JST
+
+Only screenshot observation, capture validation and file movement changed at runtime. The scheduling detour still forwards the original arguments exactly once and uses the UI and Group Pose state from before scheduling. It reads the storage directory only after acceptance. Protected captures skip all native path conversions. Missing directory information leaves the image in place. The observer skips locking when the volatile pending reference is empty and checks pending again inside the lock for all active work.
+
+The native slot has only one completion. A rejected request leaves the first capture pending. If a second request is accepted before the previous result can be identified, the observer drops the ambiguous association and leaves the images in place. Completion consumes a pending capture at most once. There is no path-based cooldown that could suppress a later independent capture. No screenshot watcher, directory sweep or new background task was added. The original bounded move queue, retries, lifecycle and settings writer are unchanged.
+
+The rename path uses the exclusive source handle without opening a buffered stream. The copy path reads the known length in 128 KiB chunks, clears the borrowed buffer on return and no longer issues an extra end-of-file read. Each move checks destination ancestors afresh. No directory trust is cached across captures. The copy path retains the flush to disk, length check, no-overwrite publication and source-handle deletion only after commitment. Only an owned, uncommitted temporary file needs cleanup.
+
+### Measurements
+
+Windows x64, .NET SDK 10.0.401, Release, tiered compilation disabled, same machine and same path depth. The baseline used 1.0.0.1 (bd02c79) with the same optional measurement fixture. Run `dotnet run --project UiTests/UiTests.csproj -c Release --no-restore -- artifacts/perf-20261212 --measure` with `DOTNET_TieredCompilation=0` after restore. One warm-up round was excluded, followed by seven rounds. Values below are medians of round averages. Managed allocations use the current thread counter and exclude initial pool warm-up.
+
+| Operation | Calls per round | Before | After | Allocated bytes/call before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Idle framework update with empty observer | 1,000,000 | 27.4 ns | 16.0 ns | 0 → 0 |
+| Accept and validate a completed capture with prebuilt paths | 50,000 | 862.7 ns | 623.4 ns | 1,208 → 40 |
+| Same-volume handle rename | 8 | 6.97 ms | 5.63 ms | 5,280 → 3,528 |
+| Forced copy and delete | 8 | 589.03 ms | 229.37 ms | 267,680 → 3,664 |
+
+The UI fixture calls the real Update method with an idle observer, a synthetic configuration and no native hook. The valid completion measurement excludes game callbacks. Each file was 262,161 synthetic bytes. Setup, content comparison and cleanup are outside timing. Windows process I/O counters per round showed zero read, write and other operations for idle and completion in both runs. For eight renames, read/write counts stayed at 0/0 and other operations went from 584 to 536. For eight forced copies, reads went from 32 to 24, writes stayed at 24 and other operations went from 808 to 736. These are process counters, not physical SSD metrics. Synchronous disk flushes and concurrent machine load vary substantially. File times describe this run only and do not predict a particular disk's throughput or game FPS.
+
+### Verification and limits
+
+- 394 managed/filesystem checks passed, including rejected and accepted overlap, duplicate completion, protected and failed captures, 12 queued screenshots with exact byte comparisons, empty files, mixed-case extensions, buffer boundaries, non-overwrite, source lock, cancellation after copy, post-commit failure and backup recovery. The settings fixture recorded eight commits and 2,144 logical bytes. Unchanged viewing caused zero commits.
+- 2,447 native layout, language, glyph, UI and lifecycle checks passed. The UI test fixture retained the pre-existing MSB3246 host-reference warning. Clean plugin Release build had zero warnings and errors. The five packaged files match the staged DLL, manifest, icon, license and README. Assembly and manifest report 1.0.0.2 and the manifest retains API 15 and both public URLs.
+- The four files under the shared templates, both local standard sources, the entire Plugin.cs including its shared calls, and configuration, fonts and localization files match their starting SHA-256 values. No common sources or links were recopied or edited.
+- No live game, user screenshot directory or installed plugin was touched. Overlap handling was exercised with a synthetic sequence. Native hook timing and actual transfer between physical volumes remain unverified. The forced copy path ran on the same volume with real Windows file operations.
+
 ## 1.0.0.1 — 2026-11-23 JST
 
 - Integrated the canonical StandardPluginInfo.cs and updated StandardPluginTabs.cs unchanged. One info instance belongs to the plugin window; the plugin declares an empty external-plugin dependency array and supplies a null info drawing callback. This is zero defined dependencies, not a claim that no plugins are installed. No invented dependency is declared for Dalamud or the FFXIVClientStructs library.

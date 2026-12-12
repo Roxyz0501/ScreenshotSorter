@@ -4,7 +4,7 @@
   "InternalName": "ScreenshotSorter",
   "Punchline": "Separate normal-UI screenshots from Group Pose and hidden-UI shots.",
   "Description": "Moves FFXIV screenshots taken outside Group Pose with the game UI visible to a folder you choose. Group Pose and hidden-UI screenshots stay in their original folder. Configure with /screenshotsorter. Does not analyze image contents or sort existing files.",
-  "AssemblyVersion": "1.0.0.1",
+  "AssemblyVersion": "1.0.0.2",
   "DalamudApiLevel": 15,
   "RepoUrl": "https://github.com/Roxyz0501/ScreenshotSorter",
   "IconUrl": "https://raw.githubusercontent.com/Roxyz0501/ScreenshotSorter/main/ScreenshotSorter/images/icon.png",

@@ -38,6 +38,7 @@ unsafe class Program
             var type = typeof(Plugin);
             object? Invoke(string name, params object?[] values) => type.GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(plugin, values);
             var store = (ConfigurationStore)type.GetField("settings", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(plugin)!;
+            if (args.Contains("--measure")) Measurements.Run(plugin, output);
             io.Fonts.Build();
             foreach (var font in Dummy.Fonts) foreach (var c in Loc.FontText.Distinct().Where(c => !char.IsControl(c))) Check(font.FindGlyphNoFallback(c) != null, "missing glyph " + c);
             var textures = new Dictionary<ulong, (nint, int, int)>();

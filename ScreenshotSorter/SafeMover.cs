@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
@@ -44,52 +45,64 @@ internal static class SafeMover
     {
         var source = Path.GetFullPath(request.Source);
         var destination = Paths.NormalizeDestination(request.Destination);
-        if (!Paths.IsLocalAbsolute(source) || !Paths.IsScreenshot(source) || Paths.SameDirectory(source, destination))
+        if (!Paths.IsLocalAbsolute(source) || !Paths.IsScreenshot(source) || Paths.InDirectory(source, destination))
             throw new ArgumentException("Invalid screenshot or identical folders.");
         cancel.ThrowIfCancellationRequested();
         using var handle = CreateFileW(source, 0x80010000, 0, 0, 3, 0x08000000, 0);
         if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
-        using var input = new FileStream(handle, FileAccess.Read, 128 * 1024, false);
         var info = new FileInfo(source);
-        if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || input.Length == 0 ||
+        var length = RandomAccess.GetLength(handle);
+        if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || length == 0 ||
             info.LastWriteTimeUtc < request.StartedUtc.AddSeconds(-2) || info.LastWriteTimeUtc > DateTime.UtcNow.AddSeconds(2))
             throw new IOException("Source is not the newly completed screenshot.");
-        Directory.CreateDirectory(destination);
+        var folder = new DirectoryInfo(destination);
+        if (!folder.Exists) { folder.Create(); folder.Refresh(); }
         // A linked destination could resolve back to the source directory. Do not route into it.
-        for (var d = new DirectoryInfo(destination); d is not null; d = d.Parent)
+        for (var d = folder; d is not null; d = d.Parent)
             if ((d.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("Linked destinations are unsupported.");
         var file = Path.GetFileName(source);
-        string? target = null;
         for (var attempt = 0; attempt < 3 && !forceCopy; attempt++)
         {
-            target = UniqueTarget(destination, file, attempt);
+            var target = UniqueTarget(destination, file, attempt);
             var error = Rename(handle, target);
             if (error == 0) return new("Moved", file, target);
             if (error == 17) break; // ERROR_NOT_SAME_DEVICE
             if (error is 80 or 183) continue;
             throw new Win32Exception(error);
         }
-        if (!forceCopy && target is not null && File.Exists(target))
-            target = null;
         var temp = Path.Combine(destination, ".screenshotsorter-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var ownsTemp = false;
         try
         {
-            using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 128 * 1024))
+            using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 1))
             {
-                var buffer = new byte[128 * 1024];
-                int read;
-                while ((read = input.Read(buffer)) > 0) { cancel.ThrowIfCancellationRequested(); output.Write(buffer, 0, read); }
+                ownsTemp = true;
+                const int chunk = 128 * 1024;
+                var buffer = ArrayPool<byte>.Shared.Rent(chunk);
+                try
+                {
+                    long copied = 0;
+                    while (copied < length)
+                    {
+                        cancel.ThrowIfCancellationRequested();
+                        var read = RandomAccess.Read(handle, buffer.AsSpan(0, (int)Math.Min(chunk, length - copied)), copied);
+                        if (read == 0) throw new IOException("Unexpected end of screenshot.");
+                        output.Write(buffer, 0, read);
+                        copied += read;
+                    }
+                }
+                finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
                 output.Flush(true);
-                if (output.Length != input.Length) throw new IOException("Incomplete copy.");
+                if (output.Length != length || RandomAccess.GetLength(handle) != length) throw new IOException("Incomplete copy.");
             }
             fault?.Invoke("copied");
             File.SetLastWriteTimeUtc(temp, info.LastWriteTimeUtc);
             cancel.ThrowIfCancellationRequested();
-            target = null;
+            string? target = null;
             for (var attempt = 0; attempt < 3; attempt++)
             {
                 var candidate = UniqueTarget(destination, file, attempt);
-                try { File.Move(temp, candidate, false); target = candidate; break; }
+                try { File.Move(temp, candidate, false); ownsTemp = false; target = candidate; break; }
                 catch (IOException) when (File.Exists(candidate)) { }
             }
             if (target is null) throw new IOException("Unable to choose an unused destination filename.");
@@ -97,6 +110,6 @@ internal static class SafeMover
             try { fault?.Invoke("committed"); return new(DeleteOpenedFile(handle) ? "Moved" : "CopiedOriginalKept", file, target); }
             catch { return new("CopiedOriginalKept", file, target); }
         }
-        finally { try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        finally { try { if (ownsTemp) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }
 }
