@@ -6,9 +6,14 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.System.Photo;
 using FFXIVClientStructs.FFXIV.Client.System.File;
 using ScreenshotSorter;
+using Roxyz0501.Dalamud.CommonUi;
 
 unsafe class Program
 {
+    private static string? copied;
+    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    private static void CaptureCopy(void* user, byte* text) => copied = Marshal.PtrToStringUTF8((nint)text);
+
     static T Stub<T>() where T : class => DispatchProxy.Create<T, Dummy>();
     static void Main(string[] args)
     {
@@ -39,8 +44,11 @@ unsafe class Program
             object? Invoke(string name, params object?[] values) => type.GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(plugin, values);
             var store = (ConfigurationStore)type.GetField("settings", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(plugin)!;
             if (args.Contains("--measure")) Measurements.Run(plugin, output);
+            io.Handle->SetClipboardTextFn = (void*)(delegate* unmanaged[Cdecl]<void*, byte*, void>)&CaptureCopy;
+            var commands = (StandardPluginCommands)type.GetField("commandsTab", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(plugin)!;
+            var glyphText = Loc.FontText + string.Concat(Loc.Codes.Select(commands.GetFontText));
             io.Fonts.Build();
-            foreach (var font in Dummy.Fonts) foreach (var c in Loc.FontText.Distinct().Where(c => !char.IsControl(c))) Check(font.FindGlyphNoFallback(c) != null, "missing glyph " + c);
+            foreach (var font in Dummy.Fonts) foreach (var c in glyphText.Distinct().Where(c => !char.IsControl(c))) Check(font.FindGlyphNoFallback(c) != null, "missing glyph " + c);
             var textures = new Dictionary<ulong, (nint, int, int)>();
             for (var i = 0; i < io.Fonts.Textures.Size; i++)
             {
@@ -60,8 +68,20 @@ unsafe class Program
             Click(140, 267); Frame();
             Check(store.Value.Enabled == false, "invalid empty destination remains disabled");
             Check((string)type.GetField("status", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(plugin)! == "InvalidPath", "invalid destination feedback");
-            Click(130, 103); Frame(); Frame(); Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "language.bmp"));
-            Click(180, 103); Frame(); Frame(); Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "support.bmp"));
+            Click(130, 103); Frame(); Frame(); Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "commands.bmp"));
+            Check(copied == null, "opening the tab does not copy");
+            foreach (var code in Loc.Codes)
+            {
+                store.Value.Language = code; Frame(); Frame();
+                Check(commands.GetFontText(code).Contains(Loc.Get(code, "Command")), "localized description " + code);
+                Check((string)typeof(StandardPluginCommands).GetField("layoutLanguage", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(commands)! == code, "selected commands tab " + code);
+                Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "commands-" + code + ".bmp"));
+            }
+            store.Value.Language = "ja"; Frame(); Frame();
+            Click(780, 150);
+            Check(copied == "/screenshotsorter", "copy literal slash command to isolated clipboard");
+            Click(190, 103); Frame(); Frame(); Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "language.bmp"));
+            Click(240, 103); Frame(); Frame(); Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "support.bmp"));
             Click(82, 103); Frame();
             for (var i = 0; i < 120; i++) { Invoke("Update", Stub<IFramework>()); Frame(); }
             Check(Dummy.CatalogReads == 0, "zero dependencies never query installed plugins across settings/language/support frames");

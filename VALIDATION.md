@@ -1,5 +1,11 @@
 # Validation
 
+## 1.0.0.3 — 2027-01-01 JST
+
+- The only registered command is /screenshotsorter. Its handler opens the plugin window and ignores arguments. The command reference uses the registration constant and the seven localized help strings. There are no subcommands or external plugin dependencies.
+- Verified matching SHA-256 values for StandardPluginCommands.cs, StandardPluginTabs.cs and StandardPluginInfo.cs against the three canonical templates. In the isolated ImGui host the tabs appear as Settings, Commands, Language settings and Support. Checked all seven language layouts and glyphs. The command row has no subcommand column. Clicking its icon delivered exactly /screenshotsorter to the isolated clipboard callback. Opening the tab did not copy anything.
+- Passed 2,555 UI, lifecycle and layout checks and 394 managed/filesystem checks. Viewing caused zero configuration writes, catalog reads or installer opens. The existing MSB3246 warning is limited to the UI fixture. Clean Release build had zero warnings and errors. Verified all five ZIP entries and the bilingual source and package listing. Live game integration and the OS clipboard were not exercised.
+
 ## 1.0.0.2 — 2026-12-12 JST
 
 Only screenshot observation, capture validation and file movement changed at runtime. The scheduling detour still forwards the original arguments exactly once and uses the UI and Group Pose state from before scheduling. It reads the storage directory only after acceptance. Protected captures skip all native path conversions. Missing directory information leaves the image in place. The observer skips locking when the volatile pending reference is empty and checks pending again inside the lock for all active work.

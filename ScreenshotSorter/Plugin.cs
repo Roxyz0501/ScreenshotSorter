@@ -11,6 +11,12 @@ public sealed class Plugin : IDalamudPlugin
 {
     // Screenshot routing has no external plugin dependencies.
     private static readonly PluginDependency[] Dependencies = [];
+    private const string Command = "/screenshotsorter";
+    private readonly StandardPluginCommands commandsTab = new(
+        new PluginCommand(Command, new InfoText(
+            Loc.Get("en", "Command"), Loc.Get("ja", "Command"), Loc.Get("de", "Command"),
+            Loc.Get("fr", "Command"), Loc.Get("ko", "Command"), Loc.Get("zh-Hans", "Command"),
+            Loc.Get("zh-Hant", "Command"))));
     private readonly StandardPluginInfo info = new(Dependencies);
     private readonly IDalamudPluginInterface pi;
     private readonly ICommandManager commands;
@@ -40,9 +46,9 @@ public sealed class Plugin : IDalamudPlugin
         var resolved = Loc.Resolve(settings.Value.Language, language, pi.UiLanguage);
         if (settings.Value.Language != resolved) settings.Edit(c => c.Language = resolved);
         destination = settings.Value.Destination;
-        fonts = new(pi.UiBuilder.FontAtlas, []);
+        fonts = new(pi.UiBuilder.FontAtlas, Loc.Codes.Select(commandsTab.GetFontText));
         moves = new(ex => log.Warning(ex, "Screenshot Sorter move stopped; original retained"));
-        commands.AddHandler("/screenshotsorter", new CommandInfo((_, _) => Open()) { HelpMessage = T("Command") });
+        commands.AddHandler(Command, new CommandInfo((_, _) => Open()) { HelpMessage = T("Command") });
         pi.UiBuilder.Draw += Draw; pi.UiBuilder.OpenMainUi += Open; pi.UiBuilder.OpenConfigUi += Open;
         framework.Update += Update; client.Logout += Logout;
         shutdown = lifecycle.GameShuttingDownToken.Register(Stop);
@@ -81,12 +87,15 @@ public sealed class Plugin : IDalamudPlugin
             {
                 StandardPluginTabs.DrawStandardTrailingTabs(T("Settings"), "Settings", DrawSettings, T("Language"), DrawLanguage,
                     T("Support"), () => StandardPluginTabs.DrawSupportContent(T("SupportHeading"), T("SupportBody"), T("Recipient"), T("SupportButton")),
-                    StandardPluginInfo.Title(settings.Value.Language ?? "en"), Dependencies.Length > 0 ? DrawInfo : null);
+                    StandardPluginInfo.Title(settings.Value.Language ?? "en"), Dependencies.Length > 0 ? DrawInfo : null,
+                    commandsLabel: StandardPluginCommands.Title(settings.Value.Language ?? "en"),
+                    drawCommands: DrawCommands);
                 ImGui.EndTabBar();
             }
         }
         ImGui.End();
     }
+    private void DrawCommands() => commandsTab.Draw(settings.Value.Language ?? "en");
     private void DrawInfo() => info.Draw(pi, settings.Value.Language ?? "en");
     private void DrawSettings()
     {
@@ -143,7 +152,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         if (disposed) return;
         pi.UiBuilder.Draw -= Draw; pi.UiBuilder.OpenMainUi -= Open; pi.UiBuilder.OpenConfigUi -= Open;
-        framework.Update -= Update; client.Logout -= Logout; commands.RemoveHandler("/screenshotsorter");
+        framework.Update -= Update; client.Logout -= Logout; commands.RemoveHandler(Command);
         shutdown.Dispose(); unloading.Dispose(); Stop(); settings.Dispose(); fonts.Dispose(); disposed = true;
     }
 }
