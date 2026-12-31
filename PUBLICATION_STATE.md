@@ -1,5 +1,12 @@
 # Publication state — Screenshot Sorter
 
+## 2027-01-01 — Screenshot Sorter 1.0.0.3
+
+- [Release](https://github.com/Roxyz0501/ScreenshotSorter/releases/tag/v1.0.0.3) and [ZIP](https://github.com/Roxyz0501/ScreenshotSorter/releases/download/v1.0.0.3/ScreenshotSorter-1.0.0.3.zip). Source/tag ea8bd10ea6a902cedbce2fbed8deed276f5cab64. Anonymous HTTP 200 for repository, PNG icon and ZIP. The 76,925-byte download matched the local ZIP by SHA-256 6B221CFB5795083969ACA3DE8322D7BF5747854679B1F04BF8173BD01C04FDBA. Verified all five entries and DLL version.
+- [Shared index](https://github.com/Roxyz0501/DalamudPluginRepo/commit/750ec93bc356d53883da01cd9b3066d0b542065d) changed only ScreenshotSorter using the latest blob 97c142fd0f93879b6a8c43177e818f3151da0b4c and preserved 24 other entries. Verified the same InternalName, version, bilingual Punchline and Description in published source, downloaded ZIP, pinned index and normal main after cache refresh. Verified all three asset URLs.
+- Added the seven-language Commands tab directly after Settings, followed by Language settings and Support. No dependencies or subcommands. The isolated ImGui clipboard received exactly /screenshotsorter. All three standard source files matched the originals by SHA-256.
+- [Validation](https://github.com/Roxyz0501/ScreenshotSorter/blob/ea8bd10ea6a902cedbce2fbed8deed276f5cab64/VALIDATION.md) passed 394 managed and filesystem checks and 2,555 UI and lifecycle checks. Clean Release build had zero warnings and errors. The UI fixture retains its MSB3246 warning. Live FFXIV and the OS clipboard were not tested.
+
 ## 1.0.0.2 — 2026-12-12 JST
 
 - Published [Release](https://github.com/Roxyz0501/ScreenshotSorter/releases/tag/v1.0.0.2) and [ZIP](https://github.com/Roxyz0501/ScreenshotSorter/releases/download/v1.0.0.2/ScreenshotSorter-1.0.0.2.zip) from commit 1f92a5191a24b4cd0c54cf89ba6b8b193962da9e. The release is public and marked stable. The v1.0.0.2 tag resolves to this commit.
